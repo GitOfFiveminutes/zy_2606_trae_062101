@@ -58,6 +58,10 @@ public class MoveCarServiceImpl implements MoveCarService {
             throw new RuntimeException("该停车记录已结束");
         }
 
+        if (requesterId != null && requesterId.equals(parkingRecord.getUserId())) {
+            throw new RuntimeException("不能对自己的车辆发起挪车请求");
+        }
+
         Vehicle vehicle = vehicleRepository.findById(parkingRecord.getVehicleId())
                 .orElseThrow(() -> new RuntimeException("车辆信息不存在"));
 
@@ -71,8 +75,8 @@ public class MoveCarServiceImpl implements MoveCarService {
 
         MoveCarRequest saved = moveCarRequestRepository.save(request);
 
-        logger.info("挪车请求已创建 - 请求ID: {}, 车主ID: {}, 请求位置: {}",
-                saved.getId(), parkingRecord.getUserId(), dto.getRequestLocation());
+        logger.info("挪车请求已创建 - 请求ID: {}, 车主ID: {}, 请求人ID: {}, 请求位置: {}",
+                saved.getId(), parkingRecord.getUserId(), requesterId, dto.getRequestLocation());
 
         sendNotification(parkingRecord.getUserId(), saved);
 
@@ -124,12 +128,41 @@ public class MoveCarServiceImpl implements MoveCarService {
         }).collect(Collectors.toList());
     }
 
+    private String calculateDisplayStatus(MoveCarRequest request) {
+        String status = request.getResponseStatus();
+        if (status == null) {
+            return "等待响应";
+        }
+        if ("ARRIVED".equals(status) && request.getResponseTime() != null) {
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime expectedArrivalTime = request.getResponseTime().plusMinutes(5);
+            if (now.isAfter(expectedArrivalTime)) {
+                return "已到达";
+            } else {
+                return "5分钟内到达";
+            }
+        }
+        switch (status) {
+            case "PENDING":
+                return "等待响应";
+            case "DEPARTED":
+                return "已出发";
+            case "UNABLE":
+                return "无法挪车";
+            default:
+                return status;
+        }
+    }
+
     @Override
     public MoveCarRequestVO getRequestDetail(Long userId, Long requestId) {
         MoveCarRequest request = moveCarRequestRepository.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("挪车请求不存在"));
 
-        if (!request.getVehicleOwnerId().equals(userId) && !request.getRequesterId().equals(userId)) {
+        boolean isOwner = request.getVehicleOwnerId().equals(userId);
+        boolean isRequester = request.getRequesterId() != null && request.getRequesterId().equals(userId);
+
+        if (!isOwner && !isRequester) {
             throw new RuntimeException("无权限查看此请求");
         }
 
@@ -161,6 +194,7 @@ public class MoveCarServiceImpl implements MoveCarService {
         vo.setResponseStatus(request.getResponseStatus());
         vo.setResponseTime(request.getResponseTime());
         vo.setResponseRemark(request.getResponseRemark());
+        vo.setDisplayStatus(calculateDisplayStatus(request));
 
         if (vehicle != null) {
             vo.setPlateNumber(vehicle.getPlateNumber());

@@ -22,4 +22,5 @@ public class MoveCarRequestVO {
     private LocalDateTime responseTime;
     private String responseRemark;
     private String parkingCode;
+    private String displayStatus;
 }

@@ -61,7 +61,7 @@
             <div class="record-time">{{ formatTime(record.requestTime) }}</div>
           </div>
           <div class="record-status" :class="getStatusClass(record.responseStatus)">
-            {{ getStatusText(record.responseStatus) }}
+            {{ record.displayStatus || getStatusText(record.responseStatus) }}
           </div>
         </div>
       </div>

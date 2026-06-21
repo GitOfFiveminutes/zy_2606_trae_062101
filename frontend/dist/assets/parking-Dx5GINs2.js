@@ -1,0 +1,1 @@
+import{r as e}from"./request-CtgGaSlO.js";const n=r=>e.post("/api/parking/register",r),t=()=>e.get("/api/parking/my"),g=r=>e.get(`/api/parking/scan/${r}`),i=r=>e.put(`/api/parking/${r}/end`);export{g as a,i as e,t as g,n as r};

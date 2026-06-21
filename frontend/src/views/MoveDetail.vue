@@ -13,7 +13,7 @@
     <div v-else-if="detail" class="detail-content">
       <div class="status-card" :class="getStatusClass(detail.responseStatus)">
         <div class="status-icon">{{ getStatusIcon(detail.responseStatus) }}</div>
-        <div class="status-text">{{ getStatusText(detail.responseStatus) }}</div>
+        <div class="status-text">{{ detail.displayStatus || getStatusText(detail.responseStatus) }}</div>
         <div class="status-time">
           {{ detail.responseStatus === 'PENDING' ? '等待车主响应' : `响应于 ${formatDateTime(detail.responseTime)}` }}
         </div>
@@ -48,7 +48,7 @@
         <div class="info-row">
           <span class="label">响应状态</span>
           <span class="value" :class="getStatusTextClass(detail.responseStatus)">
-            {{ getStatusText(detail.responseStatus) }}
+            {{ detail.displayStatus || getStatusText(detail.responseStatus) }}
           </span>
         </div>
         <div v-if="detail.responseRemark" class="info-row">

@@ -22,7 +22,7 @@
               <div class="card-header">
                 <span class="plate">{{ item.plateNumber }}</span>
                 <span class="status-badge" :class="getStatusClass(item.responseStatus)">
-                  {{ getStatusText(item.responseStatus) }}
+                  {{ item.displayStatus || getStatusText(item.responseStatus) }}
                 </span>
               </div>
               <div class="card-body">
@@ -66,7 +66,7 @@
               <div class="card-header">
                 <span class="plate">{{ item.plateNumber }}</span>
                 <span class="status-badge" :class="getStatusClass(item.responseStatus)">
-                  {{ getStatusText(item.responseStatus) }}
+                  {{ item.displayStatus || getStatusText(item.responseStatus) }}
                 </span>
               </div>
               <div class="card-body">
