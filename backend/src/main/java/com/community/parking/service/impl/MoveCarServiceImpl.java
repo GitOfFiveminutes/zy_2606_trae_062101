@@ -40,6 +40,10 @@ public class MoveCarServiceImpl implements MoveCarService {
 
     @Override
     public MoveCarRequestVO createRequest(MoveCarRequestDTO dto, Long requesterId) {
+        if (requesterId == null) {
+            throw new RuntimeException("用户未登录，请先登录");
+        }
+
         ParkingRecord parkingRecord = null;
 
         if (dto.getParkingCode() != null && !dto.getParkingCode().isEmpty()) {
@@ -58,7 +62,7 @@ public class MoveCarServiceImpl implements MoveCarService {
             throw new RuntimeException("该停车记录已结束");
         }
 
-        if (requesterId != null && requesterId.equals(parkingRecord.getUserId())) {
+        if (requesterId.equals(parkingRecord.getUserId())) {
             throw new RuntimeException("不能对自己的车辆发起挪车请求");
         }
 
@@ -85,6 +89,10 @@ public class MoveCarServiceImpl implements MoveCarService {
 
     @Override
     public MoveCarRequestVO respondToRequest(Long userId, Long requestId, MoveCarResponseDTO dto) {
+        if (userId == null) {
+            throw new RuntimeException("用户未登录，请先登录");
+        }
+
         MoveCarRequest request = moveCarRequestRepository.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("挪车请求不存在"));
 
@@ -102,28 +110,42 @@ public class MoveCarServiceImpl implements MoveCarService {
 
         MoveCarRequest saved = moveCarRequestRepository.save(request);
 
-        Vehicle vehicle = vehicleRepository.findById(request.getVehicleId()).orElse(null);
-        ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId()).orElse(null);
+        Vehicle vehicle = vehicleRepository.findById(request.getVehicleId())
+                .orElseThrow(() -> new RuntimeException("车辆信息不存在"));
+        ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId())
+                .orElseThrow(() -> new RuntimeException("停车记录不存在"));
 
         return convertToVO(saved, vehicle, parkingRecord);
     }
 
     @Override
     public List<MoveCarRequestVO> getReceivedRequests(Long userId) {
+        if (userId == null) {
+            throw new RuntimeException("用户未登录，请先登录");
+        }
+
         List<MoveCarRequest> requests = moveCarRequestRepository.findByVehicleOwnerIdOrderByRequestTimeDesc(userId);
         return requests.stream().map(request -> {
-            Vehicle vehicle = vehicleRepository.findById(request.getVehicleId()).orElse(null);
-            ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId()).orElse(null);
+            Vehicle vehicle = vehicleRepository.findById(request.getVehicleId())
+                    .orElseThrow(() -> new RuntimeException("车辆信息不存在"));
+            ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId())
+                    .orElseThrow(() -> new RuntimeException("停车记录不存在"));
             return convertToVO(request, vehicle, parkingRecord);
         }).collect(Collectors.toList());
     }
 
     @Override
     public List<MoveCarRequestVO> getSentRequests(Long userId) {
+        if (userId == null) {
+            throw new RuntimeException("用户未登录，请先登录");
+        }
+
         List<MoveCarRequest> requests = moveCarRequestRepository.findByRequesterIdOrderByRequestTimeDesc(userId);
         return requests.stream().map(request -> {
-            Vehicle vehicle = vehicleRepository.findById(request.getVehicleId()).orElse(null);
-            ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId()).orElse(null);
+            Vehicle vehicle = vehicleRepository.findById(request.getVehicleId())
+                    .orElseThrow(() -> new RuntimeException("车辆信息不存在"));
+            ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId())
+                    .orElseThrow(() -> new RuntimeException("停车记录不存在"));
             return convertToVO(request, vehicle, parkingRecord);
         }).collect(Collectors.toList());
     }
@@ -156,29 +178,34 @@ public class MoveCarServiceImpl implements MoveCarService {
 
     @Override
     public MoveCarRequestVO getRequestDetail(Long userId, Long requestId) {
+        if (userId == null) {
+            throw new RuntimeException("用户未登录，请先登录");
+        }
+
         MoveCarRequest request = moveCarRequestRepository.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("挪车请求不存在"));
 
         boolean isOwner = request.getVehicleOwnerId().equals(userId);
-        boolean isRequester = request.getRequesterId() != null && request.getRequesterId().equals(userId);
+        boolean isRequester = request.getRequesterId().equals(userId);
 
         if (!isOwner && !isRequester) {
             throw new RuntimeException("无权限查看此请求");
         }
 
-        Vehicle vehicle = vehicleRepository.findById(request.getVehicleId()).orElse(null);
-        ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId()).orElse(null);
+        Vehicle vehicle = vehicleRepository.findById(request.getVehicleId())
+                .orElseThrow(() -> new RuntimeException("车辆信息不存在"));
+        ParkingRecord parkingRecord = parkingRecordRepository.findById(request.getParkingRecordId())
+                .orElseThrow(() -> new RuntimeException("停车记录不存在"));
 
         return convertToVO(request, vehicle, parkingRecord);
     }
 
     private void sendNotification(Long ownerId, MoveCarRequest request) {
-        User owner = userRepository.findById(ownerId).orElse(null);
-        if (owner != null) {
-            logger.info("【模拟短信通知】向 {} 发送挪车请求，请求位置：{}",
-                    owner.getPhone(), request.getRequestLocation());
-            logger.info("【应用内消息】您有新的挪车请求，请尽快处理！");
-        }
+        User owner = userRepository.findById(ownerId)
+                .orElseThrow(() -> new RuntimeException("车主信息不存在"));
+        logger.info("【模拟短信通知】向 {} 发送挪车请求，请求位置：{}",
+                owner.getPhone(), request.getRequestLocation());
+        logger.info("【应用内消息】您有新的挪车请求，请尽快处理！");
     }
 
     private MoveCarRequestVO convertToVO(MoveCarRequest request, Vehicle vehicle, ParkingRecord parkingRecord) {
@@ -196,20 +223,15 @@ public class MoveCarServiceImpl implements MoveCarService {
         vo.setResponseRemark(request.getResponseRemark());
         vo.setDisplayStatus(calculateDisplayStatus(request));
 
-        if (vehicle != null) {
-            vo.setPlateNumber(vehicle.getPlateNumber());
-            vo.setCarType(vehicle.getCarType());
-            vo.setColor(vehicle.getColor());
-        }
+        vo.setPlateNumber(vehicle.getPlateNumber());
+        vo.setCarType(vehicle.getCarType());
+        vo.setColor(vehicle.getColor());
 
-        if (parkingRecord != null) {
-            vo.setParkingCode(parkingRecord.getParkingCode());
-        }
+        vo.setParkingCode(parkingRecord.getParkingCode());
 
-        User owner = userRepository.findById(request.getVehicleOwnerId()).orElse(null);
-        if (owner != null) {
-            vo.setVehicleOwnerPhone(owner.getPhone());
-        }
+        User owner = userRepository.findById(request.getVehicleOwnerId())
+                .orElseThrow(() -> new RuntimeException("车主信息不存在"));
+        vo.setVehicleOwnerPhone(owner.getPhone());
 
         return vo;
     }

@@ -57,7 +57,7 @@ const routes = [
     path: '/move/request',
     name: 'MoveRequest',
     component: () => import('@/views/MoveRequest.vue'),
-    meta: { title: '发起挪车' }
+    meta: { title: '发起挪车', requiresAuth: true }
   },
   {
     path: '/move/records',

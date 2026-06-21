@@ -56,7 +56,10 @@ public class JwtUtil {
     public Long getUserIdFromToken(String token) {
         Claims claims = parseToken(token);
         Object userId = claims.get("userId");
-        return userId != null ? Long.valueOf(userId.toString()) : null;
+        if (userId == null) {
+            throw new RuntimeException("Token中缺少用户ID");
+        }
+        return Long.valueOf(userId.toString());
     }
 
     public String getPhoneFromToken(String token) {

@@ -11,12 +11,6 @@
       <span class="loading-text">加载中...</span>
     </div>
 
-    <div v-else-if="error" class="error-container">
-      <div class="error-icon">⚠️</div>
-      <div class="error-text">{{ error }}</div>
-      <van-button type="primary" size="small" @click="loadParkingInfo">重新加载</van-button>
-    </div>
-
     <div v-else-if="parkingInfo" class="code-content">
       <div class="code-card">
         <div class="card-header">
@@ -92,23 +86,18 @@ const loading = ref(true)
 const endingLoading = ref(false)
 const parkingInfo = ref(null)
 const qrcodeCanvas = ref(null)
-const error = ref('')
 
 const loadParkingInfo = async () => {
   loading.value = true
-  error.value = ''
   try {
     const code = route.params.code
-    console.log('加载停车码，code:', code)
     const data = await getParkingByCode(code)
-    console.log('停车码数据:', data)
     parkingInfo.value = data
 
     await nextTick()
     generateQRCode()
   } catch (e) {
-    console.error('加载停车码失败:', e)
-    error.value = e.message || '加载停车信息失败，请稍后重试'
+    console.error(e)
   } finally {
     loading.value = false
   }
@@ -196,26 +185,6 @@ onMounted(() => {
 .loading-text {
   color: #969799;
   font-size: 14px;
-}
-
-.error-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 100px 0;
-  gap: 16px;
-}
-
-.error-icon {
-  font-size: 48px;
-}
-
-.error-text {
-  color: #ee0a24;
-  font-size: 14px;
-  text-align: center;
-  padding: 0 20px;
 }
 
 .code-content {

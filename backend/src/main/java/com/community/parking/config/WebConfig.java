@@ -20,7 +20,6 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/user/register",
                         "/api/user/login",
                         "/api/parking/scan/**",
-                        "/api/move/request",
                         "/h2-console/**"
                 );
     }

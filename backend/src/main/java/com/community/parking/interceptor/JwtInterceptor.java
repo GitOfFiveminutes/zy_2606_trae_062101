@@ -22,19 +22,25 @@ public class JwtInterceptor implements HandlerInterceptor {
             token = token.substring(7);
             try {
                 Long userId = jwtUtil.getUserIdFromToken(token);
+                if (userId == null) {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"code\":401,\"message\":\"Token无效，无法获取用户信息\"}");
+                    return false;
+                }
                 UserContext.setUserId(userId);
                 return true;
             } catch (Exception e) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"code\":401,\"message\":\"无效的token\"}");
+                response.getWriter().write("{\"code\":401,\"message\":\"" + e.getMessage() + "\"}");
                 return false;
             }
         }
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write("{\"code\":401,\"message\":\"未登录\"}");
+        response.getWriter().write("{\"code\":401,\"message\":\"未登录，请先登录\"}");
         return false;
     }
 

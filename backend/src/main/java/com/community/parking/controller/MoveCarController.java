@@ -21,11 +21,7 @@ public class MoveCarController {
 
     @PostMapping("/request")
     public Result<MoveCarRequestVO> createRequest(@RequestBody MoveCarRequestDTO dto) {
-        Long userId = null;
-        try {
-            userId = UserContext.getUserId();
-        } catch (Exception ignored) {
-        }
+        Long userId = UserContext.getUserId();
         MoveCarRequestVO vo = moveCarService.createRequest(dto, userId);
         return Result.success(vo);
     }
